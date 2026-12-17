@@ -1,0 +1,996 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>업무 도구 탐색기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* 레이아웃: 위에서 아래로 흐르는 작업대 — 요구 정리 → 그물 검색 → 누락 점검 → 정밀 판정 결과 */
+:root {
+  --bg: #f5f6f4;
+  --surface: #ffffff;
+  --sunken: #eceee9;
+  --fg: #1d2421;
+  --muted: #5d6762;
+  --line: #d6dad5;
+  --accent: #1f6b57;
+  --accent-ink: #ffffff;
+  --accent-soft: #dcece6;
+  --good: #1f7a3f;
+  --good-soft: #dff1e4;
+  --warn: #9a6200;
+  --warn-soft: #f8ecd2;
+  --bad: #a83a32;
+  --bad-soft: #f7e0dd;
+  --font-body: "IBM Plex Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  --r: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131816; --surface: #1b211e; --sunken: #232a27; --fg: #e4e9e6; --muted: #9aa59f; --line: #333c38;
+    --accent: #5cc4a5; --accent-ink: #0d1412; --accent-soft: #1d3a31;
+    --good: #6fd08f; --good-soft: #1b3324; --warn: #e5b45a; --warn-soft: #3a2f17; --bad: #f08a80; --bad-soft: #3d2220;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #131816; --surface: #1b211e; --sunken: #232a27; --fg: #e4e9e6; --muted: #9aa59f; --line: #333c38;
+  --accent: #5cc4a5; --accent-ink: #0d1412; --accent-soft: #1d3a31;
+  --good: #6fd08f; --good-soft: #1b3324; --warn: #e5b45a; --warn-soft: #3a2f17; --bad: #f08a80; --bad-soft: #3d2220;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.6; }
+.wrap { max-width: 940px; margin: 0 auto; padding-inline: 16px; padding-block: 28px 64px; display: flex; flex-direction: column; gap: 22px; }
+h1 { font-size: 1.6rem; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+h2 { font-size: 1.05rem; margin: 0; text-wrap: balance; }
+h3 { font-size: .95rem; margin: 0; }
+p { margin: 0; }
+.lede { color: var(--muted); max-width: 64ch; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.step-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.step-no { font-family: var(--font-mono); font-size: .78rem; color: var(--accent); letter-spacing: .06em; text-transform: uppercase; }
+.hint { color: var(--muted); font-size: .88rem; }
+label { font-weight: 600; font-size: .9rem; }
+textarea, input[type="text"], select {
+  width: 100%; font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px;
+}
+textarea { resize: vertical; min-height: 84px; }
+textarea:focus-visible, input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); padding: 8px 14px; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .5; cursor: not-allowed; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+button.chip { font-size: .85rem; padding: 5px 11px; border-radius: 999px; background: var(--sunken); }
+button.small { font-size: .82rem; padding: 4px 10px; }
+.status { font-size: .88rem; color: var(--muted); min-height: 1.4em; }
+.status.err { color: var(--bad); }
+.feature-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.feature-list li { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; background: var(--sunken); border-radius: 8px; padding: 9px 12px; }
+.fid { font-family: var(--font-mono); font-size: .8rem; color: var(--accent); padding-top: 2px; }
+.why { color: var(--muted); font-size: .85rem; display: block; }
+.query { font-family: var(--font-mono); font-size: .82rem; display: inline-flex; align-items: center; gap: 4px; background: var(--sunken); border: 1px solid var(--line); border-radius: 999px; padding: 2px 4px 2px 10px; max-width: 100%; }
+.query span { overflow-wrap: anywhere; }
+.query button { border: none; background: none; padding: 0 6px; color: var(--muted); font-size: .9rem; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.check { display: flex; align-items: center; gap: 8px; font-weight: 400; }
+.cards { display: flex; flex-direction: column; gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: grid; grid-template-columns: 74px 1fr; gap: 14px; min-width: 0; }
+.fit { display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 8px; padding: 8px 4px; height: fit-content; font-variant-numeric: tabular-nums; }
+.fit b { font-size: 1.5rem; line-height: 1.1; }
+.fit small { font-size: .72rem; }
+.fit.hi { background: var(--good-soft); color: var(--good); }
+.fit.mid { background: var(--warn-soft); color: var(--warn); }
+.fit.lo { background: var(--bad-soft); color: var(--bad); }
+.card-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.card-title { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.card-title a, .mini a { font-family: var(--font-mono); font-weight: 500; color: var(--fg); overflow-wrap: anywhere; }
+.meta { display: flex; gap: 6px 14px; flex-wrap: wrap; font-size: .82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.summary { font-size: .95rem; }
+.desc { font-size: .85rem; color: var(--muted); overflow-wrap: anywhere; }
+.checks { display: flex; gap: 6px; flex-wrap: wrap; }
+.pill { font-size: .78rem; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+.pill.yes { background: var(--good-soft); color: var(--good); }
+.pill.partial { background: var(--warn-soft); color: var(--warn); }
+.pill.no { background: var(--bad-soft); color: var(--bad); }
+.pill.neutral { background: var(--sunken); color: var(--muted); }
+.caution { font-size: .85rem; color: var(--warn); }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.actions a, .actions button { font-size: .85rem; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); text-decoration: none; }
+.actions a.dl { background: var(--accent-soft); border-color: transparent; font-weight: 600; }
+.actions button.saved { border-color: var(--accent); color: var(--accent); }
+.memo { font-size: .85rem; }
+.example-tag { font-size: .75rem; font-weight: 600; background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: 2px 8px; }
+details.box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 16px; }
+details summary { cursor: pointer; font-weight: 600; }
+details[open] > summary { margin-bottom: 10px; }
+.tips { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; font-size: .9rem; }
+code { font-family: var(--font-mono); font-size: .85em; background: var(--sunken); padding: 1px 5px; border-radius: 4px; }
+.notice { border-radius: var(--r); padding: 12px 14px; background: var(--warn-soft); color: var(--fg); font-size: .9rem; }
+.empty { color: var(--muted); font-size: .9rem; padding: 6px 0; }
+/* 누락 점검 */
+.verdict { border-radius: var(--r); padding: 14px 16px; background: var(--accent-soft); display: flex; flex-direction: column; gap: 8px; }
+.verdict ul { margin: 0; padding-left: 1.2em; font-size: .9rem; }
+.coverage { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.coverage li { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; border-radius: 8px; padding: 8px 12px; background: var(--sunken); }
+.coverage li.zero { background: var(--bad-soft); }
+.coverage .n { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.tbl-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .84rem; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td.q { font-family: var(--font-mono); white-space: normal; overflow-wrap: anywhere; min-width: 160px; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.src { font-size: .75rem; color: var(--muted); }
+.mini-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.mini { display: flex; gap: 6px 12px; flex-wrap: wrap; align-items: baseline; font-size: .85rem; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+.mini .desc { flex: 1 1 260px; min-width: 0; }
+@media (max-width: 520px) {
+  .card { grid-template-columns: 1fr; }
+  .fit { flex-direction: row; gap: 8px; justify-content: flex-start; padding: 6px 12px; width: fit-content; }
+  .coverage li { grid-template-columns: auto 1fr; }
+  .coverage li button { grid-column: 1 / -1; justify-self: start; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .card { transition: border-color .15s; }
+  .card:hover { border-color: var(--accent); }
+}
+</style>
+
+<div class="wrap">
+  <header style="display:flex;flex-direction:column;gap:8px">
+    <h1>업무 도구 탐색기</h1>
+    <p class="lede">필요한 기능을 한글로 적으면 AI가 기능별로 짧은 한글·영어 검색어를 만들어 GitHub를 여러 겹으로 훑습니다. 스타 수와 상관없이 모은 후보를 모두 1차로 거르고, 관련 있는 것만 설명서(README)까지 읽어 <b>내 업무에 맞는 정도</b>를 판정합니다. 어떤 기능이 덜 찾아졌는지도 보여 줍니다.</p>
+  </header>
+
+  <div id="envNotice" class="notice" hidden></div>
+
+  <!-- 1단계 -->
+  <section class="panel" aria-labelledby="s1">
+    <div class="step-head"><span class="step-no">1단계</span><h2 id="s1">필요한 기능 적기</h2></div>
+    <div class="chips" aria-label="자주 찾는 예시">
+      <button class="chip" type="button" data-example="소상공인 업체의 마케팅을 자동화하는 시스템. 네이버 블로그·인스타그램 게시물 자동 작성과 예약 발행, 네이버 플레이스 리뷰 답글 자동 작성, 고객 문자 발송 같은 반복 업무를 자동으로 처리">마케팅 자동화</button>
+      <button class="chip" type="button" data-example="소상공인 업체명을 입력하면 네이버 플레이스·지도·블로그·리뷰를 자동으로 검색해서 업체 정보, 리뷰 평가, 경쟁 업체를 수집하고 분석 보고서로 정리하는 시스템">업체명 자동 분석</button>
+    </div>
+    <label for="need">어떤 도구가 필요한가요?</label>
+    <textarea id="need" placeholder="예: 업체명을 입력하면 네이버 플레이스 리뷰를 모아서 장단점을 요약해 주는 도구">소상공인 업체명을 입력하면 네이버 플레이스·지도·블로그·리뷰를 자동으로 검색해서 업체 정보, 리뷰 평가, 경쟁 업체를 수집하고 분석 보고서로 정리하는 시스템</textarea>
+    <details class="box" style="padding:10px 14px">
+      <summary>내 업무 환경 (판정 기준)</summary>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <label for="profile">AI가 "고쳐 쓰기 난이도"를 판단할 때 참고합니다. 이 브라우저에만 저장됩니다.</label>
+        <textarea id="profile" rows="4"></textarea>
+      </div>
+    </details>
+    <div class="row">
+      <button id="btnAnalyze" class="primary" type="button">기능 목록과 검색어 만들기</button>
+      <span id="st1" class="status" role="status"></span>
+    </div>
+  </section>
+
+  <!-- 2단계 -->
+  <section class="panel" aria-labelledby="s2">
+    <div class="step-head"><span class="step-no">2단계</span><h2 id="s2">기능 목록과 검색어 확인</h2></div>
+    <p class="hint">검색어는 일부러 1~3단어로 짧게 만듭니다. 길면 GitHub가 모든 단어를 요구해서 정답이 빠집니다. 한국 도구는 설명이 한글인 경우가 많아 한글 검색어를 함께 씁니다.</p>
+    <div id="goal" class="summary" hidden></div>
+    <ul id="features" class="feature-list"><li class="empty" style="display:block;background:none;padding:0">1단계를 실행하면 여기에 기능 목록이 나타납니다.</li></ul>
+    <div class="chips" id="queries"></div>
+    <div class="row">
+      <input id="newQuery" type="text" placeholder="검색어 직접 추가 (1~3단어, 영어 또는 한글)" style="flex:1;min-width:0">
+      <button id="btnAddQuery" type="button">추가</button>
+    </div>
+    <div class="grid2">
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <label for="depth">설명서까지 정밀 판정할 후보 수</label>
+        <select id="depth">
+          <option value="12">12개 (빠름)</option>
+          <option value="20" selected>20개</option>
+          <option value="30">30개 (꼼꼼함)</option>
+        </select>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end">
+        <label class="check"><input type="checkbox" id="incArchived"> 보관(archived)·복제(fork) 저장소도 포함</label>
+      </div>
+    </div>
+    <p class="hint">언어·최근 활동 조건은 검색에 걸지 않습니다. 검색 단계에서 걸면 정답이 미리 잘려 나가기 때문입니다. 결과 화면에서 걸러 보세요.</p>
+    <div class="row">
+      <button id="btnSearch" class="primary" type="button" disabled>그물 검색 시작 (3~5분)</button>
+      <button id="btnStop" type="button" hidden>멈추기</button>
+      <span id="st2" class="status" role="status"></span>
+    </div>
+  </section>
+
+  <!-- 3단계: 누락 점검 -->
+  <section class="panel" aria-labelledby="s3" id="checkPanel" hidden>
+    <div class="step-head"><span class="step-no">3단계</span><h2 id="s3">누락 점검</h2></div>
+    <div id="verdict" class="verdict" hidden></div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <h3>기능별로 찾은 관련 후보</h3>
+      <ul id="coverage" class="coverage"></ul>
+    </div>
+    <details class="box" id="logBox">
+      <summary id="logSummary">검색 기록</summary>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>검색어</th><th>방식</th><th class="num">GitHub 결과</th><th class="num">새 후보</th><th class="num">관련</th></tr></thead>
+          <tbody id="logBody"></tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  <!-- 4단계 -->
+  <section style="display:flex;flex-direction:column;gap:12px" aria-labelledby="s4">
+    <div class="step-head"><span class="step-no">4단계</span><h2 id="s4">결과</h2></div>
+    <div class="panel" style="padding:12px 14px;gap:10px">
+      <div class="grid2">
+        <div style="display:flex;flex-direction:column;gap:4px">
+          <label for="sort" class="hint" style="font-weight:400">정렬</label>
+          <select id="sort">
+            <option value="fit">적합도순</option>
+            <option value="updated">최근 수정순</option>
+            <option value="stars">스타순</option>
+          </select>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px">
+          <label for="fLang" class="hint" style="font-weight:400">언어</label>
+          <select id="fLang"><option value="">전체</option></select>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px">
+          <label for="fRecent" class="hint" style="font-weight:400">최근 활동</label>
+          <select id="fRecent">
+            <option value="0">전체</option>
+            <option value="1">1년 이내</option>
+            <option value="2">2년 이내</option>
+            <option value="4">4년 이내</option>
+          </select>
+        </div>
+      </div>
+      <div class="row" style="justify-content:space-between">
+        <label class="check hint"><input type="checkbox" id="onlySaved"> 관심 목록만</label>
+        <span id="hiddenNote" class="hint"></span>
+      </div>
+    </div>
+    <div id="cards" class="cards"></div>
+    <details class="box" id="relBox" hidden>
+      <summary id="relSummary">관련 있지만 정밀 판정하지 않은 후보</summary>
+      <ul id="relList" class="mini-list"></ul>
+    </details>
+    <details class="box" id="noBox" hidden>
+      <summary id="noSummary">무관으로 걸러진 후보</summary>
+      <p class="hint" style="margin-bottom:8px">이름과 설명만 보고 무관하다고 판정한 것들입니다. 혹시 빠진 게 있는지 직접 훑어보세요.</p>
+      <ul id="noList" class="mini-list"></ul>
+    </details>
+  </section>
+
+  <details class="box">
+    <summary>검색 요령</summary>
+    <ul class="tips">
+      <li>한국 서비스(네이버, 카카오, 스마트스토어)용 도구는 설명이 한글인 경우가 많습니다. <code>네이버 플레이스 리뷰</code>처럼 한글로 짧게 찾는 것이 가장 잘 맞습니다.</li>
+      <li>검색어는 1~3단어로 짧게 쓰세요. GitHub는 검색어의 모든 단어가 들어간 저장소만 보여 줍니다.</li>
+      <li><code>topic:naver-place</code>처럼 쓰면 같은 주제로 묶인 저장소를 찾습니다. 좋은 도구를 하나 찾으면 그 주제를 따라가 보세요.</li>
+      <li>라이선스가 MIT·Apache면 자유롭게 고쳐 쓸 수 있습니다. GPL은 고친 코드를 공개할 의무가 생길 수 있고, 라이선스가 없으면 원칙적으로 허락 없이 쓰기 어렵습니다.</li>
+      <li>크롤링(자동 수집) 도구는 해당 사이트 이용약관을 꼭 확인하세요. 네이버 등은 과도한 자동 수집을 제한합니다.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const GH = "github";
+  const $ = (id) => document.getElementById(id);
+  const DEFAULT_PROFILE = "소상공인 컨설턴트. 업무: 소상공인 업체 분석, 마케팅 자동화, 컨설팅 보고서(hwpx) 작성. 환경: 갤럭시 북 프로 4, Windows. Python 설치되어 있음. 개발자는 아니지만 AI(Claude) 도움을 받아 코드를 고쳐 쓸 수 있음. 설치가 단순하고 한국 서비스(네이버·카카오)와 맞는 도구를 선호.";
+  const GAP_MS = 2100;          // GitHub 검색 한도(분당 30회) 안에서 간격 유지
+  const MAX_BASE_QUERIES = 44;
+  // 개발자들이 같은 뜻으로 섞어 쓰는 말 — 하나가 나오면 다른 말로도 한 번 더 찾는다
+  const SYN = new Map();
+  [["crawler", "scraper", "crawling"], ["scraper", "crawler"], ["crawling", "crawler"], ["scraping", "crawler"],
+   ["크롤링", "크롤러", "수집"], ["크롤러", "크롤링"], ["수집", "크롤링"],
+   ["automation", "bot", "auto"], ["bot", "automation"], ["자동화", "자동"], ["자동", "자동화"],
+   ["review", "reviews"], ["analysis", "analyzer"]].forEach(([k, ...v]) => SYN.set(k, v));
+  const GENERIC_TOPICS = new Set("python javascript typescript java kotlin go golang php html css nodejs node react nextjs vue svelte flask django fastapi spring spring-boot docker selenium playwright puppeteer beautifulsoup beautifulsoup4 requests crawler crawling scraper scraping web-scraping webscraping web-crawler automation bot ai openai gpt chatgpt llm claude gemini mcp skill api data data-analysis machine-learning deep-learning nlp pandas jupyter jupyter-notebook streamlit chrome-extension cli korea korean hacktoberfest".split(" "));
+
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  };
+
+  const state = {
+    goal: "",
+    features: [],     // {id, name, why, ko:[...], en:[...], sko:[...], aen..} — 아래 buildQueries 참고
+    anchors: [],      // 전체를 대표하는 짧은 검색어
+    queries: [],      // {q, src}
+    log: [],          // {q, mode, total, newCount, ids:[]}
+    cands: new Map(), // full_name -> {repo, hits, tri:null|'rel'|'maybe'|'no', feats:[], deep:null}
+    verdict: null,
+    example: true,
+    saved: store.get("gf.saved", {}),
+    ctl: null,
+    busy: false,
+  };
+
+  let sample = null, mcp = null;
+
+  // ---------- 공통 ----------
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const setStatus = (el, msg, err = false) => { el.textContent = msg; el.classList.toggle("err", err); };
+  const sleep = (ms, signal) => new Promise((res, rej) => {
+    const t = setTimeout(res, ms);
+    signal?.addEventListener("abort", () => { clearTimeout(t); rej({ code: "cancelled" }); }, { once: true });
+  });
+  const words = (q) => q.trim().split(/\s+/).filter(Boolean);
+  const norm = (q) => words(q).join(" ").toLowerCase();
+
+  function sampleErrMsg(e) {
+    switch (e && e.code) {
+      case "not_granted": case "sampling_disabled": case "not_declared": case "capability_disabled": case "capability_removed":
+        return "이 화면에서 AI 사용이 허락되지 않았습니다. 페이지의 권한 메뉴에서 Claude 사용을 허용한 뒤 새로고침하세요.";
+      case "rate_limited": return "AI 사용량 한도에 걸렸습니다. 잠시 후 다시 눌러 주세요.";
+      case "session_expired": return "claude.ai 로그인이 만료되었습니다. 다시 로그인해 주세요.";
+      case "prompt_too_large": return "읽을 자료가 너무 많습니다. '정밀 판정할 후보 수'를 줄여 주세요.";
+      case "invalid_json": case "empty_completion": return "AI 답변을 읽지 못했습니다. 한 번 더 눌러 주세요.";
+      case "refused": return "AI가 이 요청을 처리하지 않았습니다. 문장을 바꿔 다시 시도해 주세요.";
+      case "cancelled": return "멈췄습니다. 그때까지 찾은 결과는 남아 있습니다.";
+      default: return "AI 연결이 잠시 끊겼습니다. 다시 눌러 주세요.";
+    }
+  }
+  function mcpErrMsg(e) {
+    switch (e && e.code) {
+      case "server_not_connected": case "server_not_found": return "GitHub 커넥터가 연결되어 있지 않습니다. claude.ai 설정 → 커넥터에서 GitHub를 추가해 주세요.";
+      case "needs_reauth": return "GitHub 연결이 만료되었습니다. claude.ai 설정 → 커넥터에서 GitHub를 다시 연결해 주세요.";
+      case "selection_required": return "GitHub 커넥터가 여러 개입니다. 화면에 뜬 선택 창에서 하나를 골라 주세요.";
+      case "not_in_manifest": case "not_granted": case "capability_disabled": case "capability_removed": return "이 페이지의 GitHub 사용이 허락되지 않았습니다. 페이지 권한 메뉴에서 GitHub를 허용해 주세요.";
+      case "blocked_by_policy": case "approval_required": return "조직 정책으로 GitHub 사용이 막혀 있습니다.";
+      case "server_unavailable": case "rate_limited": return "GitHub가 잠시 응답하지 않습니다. 1분 뒤 다시 시도해 주세요.";
+      case "cancelled": return "멈췄습니다. 그때까지 찾은 결과는 남아 있습니다.";
+      default: return "GitHub 연결 중 문제가 생겼습니다. 다시 시도해 주세요.";
+    }
+  }
+  const FATAL_MCP = new Set(["server_not_connected", "server_not_found", "needs_reauth", "selection_required", "not_in_manifest", "not_granted", "capability_disabled", "capability_removed", "blocked_by_policy", "approval_required"]);
+  const isMcpErr = (e) => e && (FATAL_MCP.has(e.code) || ["server_unavailable", "tool_error", "upstream_error"].includes(e.code));
+
+  // ---------- 1단계: 요구 분석 ----------
+  async function analyze() {
+    const need = $("need").value.trim();
+    if (!need) { setStatus($("st1"), "필요한 기능을 먼저 적어 주세요.", true); return; }
+    if (!sample) { setStatus($("st1"), "AI를 사용할 수 없는 화면입니다. claude.ai에서 열어 주세요.", true); return; }
+    $("btnAnalyze").disabled = true;
+    setStatus($("st1"), "AI가 필요한 기능과 검색어를 정리하는 중입니다… (보통 10~40초)");
+    const prompt = `당신은 GitHub에서 오픈소스 도구를 빠짐없이 찾아 주는 조사원입니다.
+사용자의 업무 환경:
+${$("profile").value.trim()}
+
+사용자가 찾는 도구:
+${need}
+
+할 일:
+1) 이 도구가 갖춰야 할 핵심 기능을 3~6개로 나눕니다. 각 기능은 저장소 설명서를 읽고 "있다/일부/없다"를 판정할 수 있을 만큼 구체적으로 씁니다.
+2) 기능마다 GitHub 저장소 검색용 "짧은" 검색어를 만듭니다.
+   - ko: 한글 검색어 3~4개. en: 영어 검색어 3~4개.
+   - 각 검색어는 1~3단어. 4단어 이상 금지(GitHub는 모든 단어가 들어간 저장소만 찾으므로 길면 0건이 됨).
+   - 한국 서비스 이름이 관련 있으면 넣습니다(네이버 플레이스, 네이버 지도, 네이버 블로그, 스마트스토어, 카카오톡 채널, 배달의민족 등 / naver place, naver map, naver blog, smartstore, kakao).
+   - 실제 개발자가 저장소 이름이나 한 줄 설명에 쓸 법한 표현으로(예: "네이버 플레이스 크롤링", "naver place scraper", "리뷰 답글", "blog automation").
+   - 같은 뜻을 다른 말로 넓게(크롤링/크롤러/수집, crawler/scraper, 자동화/자동 포스팅, automation/bot).
+   - in:, stars: 같은 검색 문법은 넣지 않습니다.
+3) anchors: 도구 전체를 대표하는 1~2단어 검색어 3~4개(한글 위주, 예: "소상공인 마케팅", "상권 분석").
+
+JSON만 답하세요. 형식:
+{"goal":"한 문장 요약","features":[{"name":"기능 이름(짧게)","why":"왜 필요한지 한 줄","ko":["네이버 플레이스 리뷰","리뷰 크롤링"],"en":["naver place review","review scraper"]}],"anchors":["소상공인 마케팅"]}`;
+    try {
+      const out = await sample.json(prompt, { modelTier: "default" });
+      const feats = Array.isArray(out?.features) ? out.features : [];
+      const clean = (arr) => (Array.isArray(arr) ? arr : []).map((q) => words(String(q)).slice(0, 3).join(" ")).filter(Boolean);
+      state.features = feats.slice(0, 6).map((f, i) => ({
+        id: "f" + (i + 1), name: String(f.name || "").trim(), why: String(f.why || "").trim(),
+        ko: clean(f.ko).slice(0, 4), en: clean(f.en).slice(0, 4),
+      })).filter((f) => f.name);
+      state.anchors = clean(out?.anchors).slice(0, 4);
+      state.goal = String(out?.goal || "");
+      buildQueries();
+      renderStep2();
+      setStatus($("st1"), state.features.length ? `완료. 검색어 ${state.queries.length}개를 만들었습니다. 2단계를 확인하고 검색을 시작하세요.` : "기능 목록을 만들지 못했습니다. 문장을 조금 더 구체적으로 적어 주세요.", !state.features.length);
+    } catch (e) {
+      setStatus($("st1"), sampleErrMsg(e), true);
+    } finally {
+      $("btnAnalyze").disabled = false;
+    }
+  }
+
+  function buildQueries() {
+    const seen = new Set(), list = [];
+    const add = (q, src) => { const k = norm(q); if (!k || seen.has(k)) return; seen.add(k); list.push({ q: words(q).join(" "), src }); };
+    state.anchors.forEach((q) => add(q, "대표"));
+    // 기능별로 한글·영어를 번갈아 넣어, 개수 제한에 걸려도 기능마다 고르게 남게 한다
+    const perFeature = state.features.map((f) => {
+      const mixed = [];
+      for (let i = 0; i < Math.max(f.ko.length, f.en.length); i++) { if (f.ko[i]) mixed.push(f.ko[i]); if (f.en[i]) mixed.push(f.en[i]); }
+      return { f, mixed };
+    });
+    for (let round = 0; round < 8; round++) {
+      for (const { f, mixed } of perFeature) if (mixed[round]) add(mixed[round], f.id);
+    }
+    list.splice(28);
+    // 변형 검색어를 뒤에 붙인다: 동의어 바꾸기(crawler → scraper)와
+    // 3단어의 가운데 단어 빼기(naver place review → naver review)
+    for (const x of list.slice()) {
+      const w = words(x.q);
+      const k = w.findIndex((t) => SYN.has(t.toLowerCase()));
+      if (k >= 0) {
+        const alt = SYN.get(w[k].toLowerCase()).find((s) => !w.some((t) => t.toLowerCase() === s));
+        if (alt) add(w.map((t, i) => (i === k ? alt : t)).join(" "), x.src);
+      }
+      if (w.length === 3) add(`${w[0]} ${w[2]}`, x.src);
+    }
+    state.queries = list.slice(0, MAX_BASE_QUERIES);
+  }
+
+  function renderStep2() {
+    $("goal").hidden = !state.goal;
+    $("goal").textContent = state.goal ? "목표: " + state.goal : "";
+    $("features").innerHTML = state.features.length
+      ? state.features.map((f) => `<li><span class="fid">${esc(f.id)}</span><span>${esc(f.name)}<span class="why">${esc(f.why)}</span></span></li>`).join("")
+      : `<li class="empty" style="display:block;background:none;padding:0">1단계를 실행하면 여기에 기능 목록이 나타납니다.</li>`;
+    $("queries").innerHTML = state.queries.map((x, i) => `<span class="query" title="${esc(x.src === "대표" ? "전체 대표 검색어" : x.src === "직접" ? "직접 추가" : "기능 " + x.src)}"><span>${esc(x.q)}</span><button type="button" data-rmq="${i}" aria-label="${esc(x.q)} 검색어 지우기">×</button></span>`).join("");
+    $("btnSearch").disabled = state.busy || !(state.queries.length && state.features.length && mcp && sample);
+  }
+
+  // ---------- GitHub 호출 ----------
+  let lastCall = 0;
+  async function ghSearch(query, opts, signal) {
+    const wait = lastCall + GAP_MS - Date.now();
+    if (wait > 0) await sleep(wait, signal);
+    lastCall = Date.now();
+    const input = { query, perPage: opts.perPage || 50, minimal_output: false };
+    if (opts.sort) { input.sort = opts.sort; input.order = "desc"; }
+    try {
+      const res = await mcp.callTool(GH, "search_repositories", input, { signal });
+      return res.payload || {};
+    } catch (e) {
+      if (e?.code === "cancelled" || FATAL_MCP.has(e?.code)) throw e;
+      // 한도·일시 오류: 한 번만 기다렸다 다시
+      setStatus($("st2"), "GitHub 검색 한도에 가까워 30초 쉬었다 이어갑니다…");
+      await sleep(30000, signal);
+      lastCall = Date.now();
+      const res = await mcp.callTool(GH, "search_repositories", input, { signal });
+      return res.payload || {};
+    }
+  }
+
+  function addItems(items, logRow) {
+    const incArch = $("incArchived").checked;
+    for (const r of items || []) {
+      if (!r || !r.full_name) continue;
+      if (!incArch && (r.fork || r.archived)) continue;
+      logRow.ids.push(r.full_name);
+      const cur = state.cands.get(r.full_name);
+      if (cur) { cur.hits++; continue; }
+      state.cands.set(r.full_name, { repo: r, hits: 1, tri: null, feats: [], deep: null });
+      logRow.newCount++;
+    }
+  }
+
+  async function runQuery(q, src, mode, signal) {
+    const row = { q, src, mode, total: 0, newCount: 0, ids: [] };
+    let query = q, opts = {};
+    if (mode === "이름·최신") { query = `${q} in:name`; opts = { sort: "updated" }; }
+    if (mode === "설명서 포함") { query = `${q} in:name,description,topics,readme`; }
+    const p = await ghSearch(query, opts, signal);
+    row.total = Number(p.total_count) || 0;
+    addItems(p.items, row);
+    state.log.push(row);
+    return row;
+  }
+
+  // 한 검색어에 대한 그물: 기본 → (결과 많으면) 이름·최신 → (적으면) 설명서 포함 → (0이면) 단어 줄이기
+  async function netQuery(q, src, signal) {
+    const base = await runQuery(q, src, "기본", signal);
+    if (base.total > 50) await runQuery(q, src, "이름·최신", signal);
+    if (base.total < 5) {
+      const rd = await runQuery(q, src, "설명서 포함", signal);
+      if (base.total === 0 && rd.total === 0 && words(q).length >= 2) {
+        const shorter = words(q).slice(0, -1).join(" ");
+        if (!state.log.some((r) => norm(r.q) === norm(shorter))) await runQuery(shorter, src, "줄인 검색어", signal);
+      }
+    }
+  }
+
+  // ---------- 1차 전수 판정 ----------
+  async function triage(names, signal) {
+    const featTxt = state.features.map((f) => `${f.id}: ${f.name}`).join("\n");
+    const CHUNK = 120;
+    for (let i = 0; i < names.length; i += CHUNK) {
+      const part = names.slice(i, i + CHUNK);
+      const lines = part.map((n, k) => {
+        const r = state.cands.get(n).repo;
+        return `${k}\t${r.full_name}\t${(r.description || "").replace(/\s+/g, " ").slice(0, 160)}\t${(r.topics || []).slice(0, 6).join(",")}`;
+      }).join("\n");
+      const prompt = `사용자가 찾는 도구와 관련 있는 GitHub 저장소를 고릅니다. 저장소 이름·설명·주제만 보고 판단합니다. 스타 수는 무시합니다.
+놓치는 것이 잘못 고르는 것보다 나쁩니다. 조금이라도 관련 가능성이 있으면 maybe로 둡니다.
+영화 리뷰 감성분석처럼 단어만 겹치고 목적이 다른 것은 no입니다.
+
+사용자가 찾는 도구:
+${$("need").value.trim()}
+
+필요 기능:
+${featTxt}
+
+후보(번호, 이름, 설명, 주제):
+${lines}
+
+JSON만 답하세요. 관련(rel)과 애매(maybe)만 나열하고 나머지는 생략합니다. f에는 해당 후보가 다루는 기능 id를 넣습니다.
+{"items":[{"i":0,"v":"rel","f":["f1","f2"]},{"i":5,"v":"maybe","f":["f3"]}]}`;
+      setStatus($("st2"), `후보 ${names.length}개를 1차로 거르는 중… (${Math.min(i + CHUNK, names.length)}/${names.length})`);
+      const out = await sample.json(prompt, { modelTier: "default", signal, cache: false });
+      const marked = new Set();
+      for (const it of (Array.isArray(out?.items) ? out.items : [])) {
+        const n = part[Number(it.i)];
+        if (!n) continue;
+        const c = state.cands.get(n);
+        c.tri = it.v === "rel" ? "rel" : "maybe";
+        c.feats = (Array.isArray(it.f) ? it.f : []).map(String).filter((id) => state.features.some((f) => f.id === id));
+        marked.add(n);
+      }
+      for (const n of part) if (!marked.has(n)) state.cands.get(n).tri = "no";
+      renderCheck();
+    }
+  }
+
+  // ---------- 확장 그물: 주제(topic)·모음집(awesome) ----------
+  async function snowball(signal) {
+    const freq = new Map();
+    for (const c of state.cands.values()) {
+      if (c.tri !== "rel") continue;
+      for (const t of c.repo.topics || []) { if (!GENERIC_TOPICS.has(t)) freq.set(t, (freq.get(t) || 0) + 1); }
+    }
+    const topics = [...freq.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([t]) => t);
+    for (const t of topics) {
+      if (state.log.some((r) => r.q === `topic:${t}`)) continue;
+      setStatus($("st2"), `찾은 도구의 주제로 넓혀 찾는 중… topic:${t}`);
+      await runQuery(`topic:${t}`, "주제", "주제", signal);
+    }
+    // 모음집: 관련 후보 중 awesome 저장소의 README 링크를 후보로 추가
+    const lists = [...state.cands.values()].filter((c) => c.tri !== "no" && /awesome/i.test(c.repo.name)).slice(0, 2);
+    for (const c of lists) {
+      setStatus($("st2"), `도구 모음집(${c.repo.full_name})의 링크를 모으는 중…`);
+      const text = await readme(c.repo, signal);
+      const found = new Set();
+      for (const m of text.matchAll(/github\.com\/([A-Za-z0-9-]+)\/([A-Za-z0-9._-]+)/g)) {
+        const name = `${m[1]}/${m[2].replace(/\.git$/, "").replace(/[).,]+$/, "")}`;
+        if (!state.cands.has(name) && !/^(topics|features|apps|sponsors|orgs|marketplace)$/i.test(m[1])) found.add(name);
+      }
+      const arr = [...found].slice(0, 40);
+      for (let i = 0; i < arr.length; i += 10) {
+        const q = arr.slice(i, i + 10).map((n) => `repo:${n}`).join(" ");
+        const row = { q: `모음집 ${c.repo.full_name} 링크 ${i + 1}~${Math.min(i + 10, arr.length)}`, src: "모음집", mode: "모음집", total: 0, newCount: 0, ids: [] };
+        try { const p = await ghSearch(q, { perPage: 10 }, signal); row.total = Number(p.total_count) || 0; addItems(p.items, row); }
+        catch (e) { if (e?.code === "cancelled" || FATAL_MCP.has(e?.code)) throw e; }
+        state.log.push(row);
+      }
+    }
+  }
+
+  // ---------- README ----------
+  function extractReadme(res) {
+    const texts = [];
+    for (const b of (res?.content || [])) {
+      if (b.type === "text" && typeof b.text === "string") texts.push(b.text);
+      const r = b.resource;
+      if (r && typeof r.text === "string") texts.push(r.text);
+      if (r && typeof r.blob === "string") { try { texts.push(new TextDecoder().decode(Uint8Array.from(atob(r.blob), (c) => c.charCodeAt(0)))); } catch {} }
+    }
+    const p = res?.payload;
+    if (p && typeof p === "object" && typeof p.content === "string") {
+      try { texts.push(p.encoding === "base64" ? new TextDecoder().decode(Uint8Array.from(atob(p.content.replace(/\s/g, "")), (c) => c.charCodeAt(0))) : p.content); } catch {}
+    }
+    texts.sort((a, b) => b.length - a.length);
+    return texts[0] || "";
+  }
+  async function readme(repo, signal) {
+    const [owner, name] = repo.full_name.split("/");
+    for (const path of ["README.md", "readme.md", "README.MD", "README"]) {
+      try {
+        const res = await mcp.callTool(GH, "get_file_contents", { owner, repo: name, path }, { signal });
+        const t = extractReadme(res);
+        if (t && t.length > 40) return t;
+      } catch (e) {
+        if (e?.code === "cancelled" || FATAL_MCP.has(e?.code)) throw e;
+      }
+    }
+    return "";
+  }
+
+  async function pool(items, limit, fn) {
+    const out = new Array(items.length);
+    let i = 0;
+    const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+      while (i < items.length) { const k = i++; out[k] = await fn(items[k], k); }
+    });
+    await Promise.all(workers);
+    return out;
+  }
+
+  // ---------- 2차 정밀 판정 ----------
+  function deepOrder() {
+    const rank = { rel: 0, maybe: 1 };
+    return [...state.cands.values()]
+      .filter((c) => (c.tri === "rel" || c.tri === "maybe") && !c.deep)
+      .sort((a, b) => (rank[a.tri] - rank[b.tri]) || (b.feats.length - a.feats.length) || (b.hits - a.hits));
+  }
+
+  async function deepEvaluate(list, signal, withVerdict) {
+    if (!list.length) return;
+    let read = 0;
+    setStatus($("st2"), `관련 후보 ${list.length}개의 설명서를 읽는 중… (0/${list.length})`);
+    const docs = await pool(list, 3, async (c) => {
+      const t = await readme(c.repo, signal);
+      read++;
+      setStatus($("st2"), `관련 후보 ${list.length}개의 설명서를 읽는 중… (${read}/${list.length})`);
+      return t;
+    });
+    setStatus($("st2"), `AI가 ${list.length}개 후보를 정밀 판정하는 중… (30초~2분)`);
+    const feats = state.features.map((f) => `${f.id}: ${f.name}`).join("\n");
+    const blocks = list.map((c, i) => {
+      const r = c.repo;
+      const doc = (docs[i] || "").replace(/<[^>]+>/g, " ").replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\n{3,}/g, "\n\n").slice(0, 3000);
+      return `### ${r.full_name}
+설명: ${r.description || "(없음)"}
+언어: ${r.language || "?"} / 최근 수정: ${(r.pushed_at || r.updated_at || "").slice(0, 10)} / 라이선스: ${r.license?.spdx_id || "없음"}
+주제: ${(r.topics || []).join(", ")}
+README 발췌:
+${doc || "(README를 읽지 못함)"}`;
+    }).join("\n\n");
+    const prompt = `사용자가 원하는 도구에 각 GitHub 저장소가 얼마나 맞는지 판정합니다. 유명도(스타 수)는 반영하지 말고, 원하는 기능을 실제로 하는지만 봅니다.
+
+사용자 업무 환경:
+${$("profile").value.trim()}
+
+사용자가 찾는 도구:
+${$("need").value.trim()}
+
+필요 기능 목록:
+${feats}
+
+후보 저장소:
+${blocks}
+
+각 저장소마다:
+- fit: 0~100. 필요 기능을 얼마나 갖췄는지와 사용자가 고쳐 쓸 수 있는지를 합친 점수. 기능과 무관하면 20 이하.
+- summary: 무엇을 하는 저장소인지 한국어 한 문장(설명서 기준, 추측 금지).
+- checks: 기능 id마다 "yes"(있음), "partial"(일부·고치면 가능), "no"(없음).
+- difficulty: "쉬움", "중간", "어려움" 중 하나. 사용자 환경 기준 설치·수정 난이도.
+- difficulty_why: 난이도 이유 한 줄.
+- caution: 주의할 점(이용약관, 유지보수 중단, 유료 API 필요 등). 없으면 빈 문자열.
+${withVerdict ? `그리고 전체 결론:
+- verdict: "단일 도구로 가능", "여러 도구 조합 필요", "GitHub에 마땅한 도구 없음" 중 하나.
+- verdict_why: 이유 한두 문장.
+- combo: 기능 id마다 가장 알맞은 저장소 하나(없으면 repo를 빈 문자열로).` : ""}
+
+JSON만 답하세요. 형식:
+{"results":[{"full_name":"owner/repo","fit":75,"summary":"...","checks":{"f1":"yes"},"difficulty":"중간","difficulty_why":"...","caution":""}]${withVerdict ? `,"verdict":"여러 도구 조합 필요","verdict_why":"...","combo":[{"f":"f1","repo":"owner/repo","note":"한 줄"}]` : ""}}`;
+    const out = await sample.json(prompt, { modelTier: "default", signal, cache: false });
+    const byName = new Map(list.map((c) => [c.repo.full_name.toLowerCase(), c]));
+    for (const ev of (Array.isArray(out?.results) ? out.results : [])) {
+      const c = byName.get(String(ev.full_name || "").toLowerCase());
+      if (!c) continue;
+      c.deep = {
+        fit: clampFit(ev.fit), summary: String(ev.summary || ""),
+        checks: ev.checks && typeof ev.checks === "object" ? ev.checks : {},
+        difficulty: String(ev.difficulty || ""), difficultyWhy: String(ev.difficulty_why || ""), caution: String(ev.caution || ""),
+      };
+    }
+    if (withVerdict && out?.verdict) {
+      state.verdict = { verdict: String(out.verdict), why: String(out.verdict_why || ""), combo: Array.isArray(out.combo) ? out.combo : [] };
+    }
+  }
+  const clampFit = (n) => { const v = Math.round(Number(n)); return Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : null; };
+
+  // ---------- 전체 흐름 ----------
+  async function runSearch() {
+    if (!mcp || !sample || state.busy) return;
+    const st = $("st2");
+    state.busy = true; state.ctl = new AbortController();
+    const signal = state.ctl.signal;
+    $("btnSearch").disabled = true; $("btnStop").hidden = false;
+    state.example = false; state.cands = new Map(); state.log = []; state.verdict = null;
+    $("checkPanel").hidden = false;
+    render(); renderCheck();
+    try {
+      // 1겹: 기능별 짧은 검색어 그물
+      for (let i = 0; i < state.queries.length; i++) {
+        setStatus(st, `GitHub 검색 중… (${i + 1}/${state.queries.length}) · 후보 ${state.cands.size}개`);
+        await netQuery(state.queries[i].q, state.queries[i].src, signal);
+        renderCheck();
+      }
+      if (!state.cands.size) {
+        setStatus(st, "후보가 하나도 없습니다. 검색어를 더 짧고 일반적인 말로 바꾸거나 직접 추가해 보세요.", true);
+        return;
+      }
+      // 1차 전수 판정
+      await triage([...state.cands.keys()], signal);
+      // 2겹: 주제·모음집 확장
+      const before = new Set(state.cands.keys());
+      await snowball(signal);
+      const added = [...state.cands.keys()].filter((n) => !before.has(n));
+      if (added.length) await triage(added, signal);
+      updateLangFilter();
+      render(); renderCheck();
+      // 정밀 판정
+      const depth = Number($("depth").value);
+      await deepEvaluate(deepOrder().slice(0, depth), signal, true);
+      $("sort").value = "fit";
+      render(); renderCheck();
+      const s = stats();
+      setStatus(st, `완료. 검색 ${state.log.length}회 · 후보 ${state.cands.size}개 · 관련 ${s.rel}개 · 애매 ${s.maybe}개 · 정밀 판정 ${s.deep}개.`);
+    } catch (e) {
+      setStatus(st, isMcpErr(e) ? mcpErrMsg(e) : sampleErrMsg(e), e?.code !== "cancelled");
+      updateLangFilter(); render(); renderCheck();
+    } finally {
+      state.busy = false; state.ctl = null;
+      $("btnStop").hidden = true;
+      renderStep2(); renderCheck();
+    }
+  }
+
+  // 후보가 적은 기능만 더 찾기
+  async function findMore(fid) {
+    if (state.busy || !mcp || !sample) return;
+    const f = state.features.find((x) => x.id === fid);
+    if (!f) return;
+    const st = $("st2");
+    state.busy = true; state.ctl = new AbortController();
+    const signal = state.ctl.signal;
+    $("btnStop").hidden = false; renderStep2(); renderCheck();
+    try {
+      setStatus(st, `"${f.name}" 기능용 새 검색어를 만드는 중…`);
+      const used = [...new Set(state.log.map((r) => r.q))].join(", ");
+      const out = await sample.json(`GitHub 저장소 검색어를 새로 만듭니다. 아래 기능을 하는 저장소가 지금까지 검색어로는 거의 안 나왔습니다.
+기능: ${f.name} (${f.why})
+전체 목적: ${$("need").value.trim()}
+이미 쓴 검색어: ${used}
+
+이미 쓴 것과 다른 표현으로 1~3단어 검색어 6개(한글 3, 영어 3)를 만드세요. 더 일반적인 말, 다른 동의어, 관련 서비스 이름을 시도합니다.
+JSON만: {"queries":["...","..."]}`, { modelTier: "default", signal, cache: false });
+      const qs = (Array.isArray(out?.queries) ? out.queries : []).map((q) => words(String(q)).slice(0, 3).join(" ")).filter((q) => q && !state.log.some((r) => norm(r.q) === norm(q))).slice(0, 6);
+      const before = new Set(state.cands.keys());
+      for (let i = 0; i < qs.length; i++) {
+        state.queries.push({ q: qs[i], src: fid });
+        setStatus(st, `"${f.name}" 추가 검색 중… (${i + 1}/${qs.length})`);
+        await netQuery(qs[i], fid, signal);
+        renderCheck();
+      }
+      const added = [...state.cands.keys()].filter((n) => !before.has(n));
+      if (added.length) await triage(added, signal);
+      const fresh = deepOrder().filter((c) => c.feats.includes(fid)).slice(0, 8);
+      await deepEvaluate(fresh, signal, false);
+      updateLangFilter(); render(); renderCheck();
+      const n = coverageOf(fid);
+      setStatus(st, `"${f.name}" 추가 검색 완료. 새 후보 ${added.length}개, 이 기능의 관련 후보는 이제 ${n}개입니다.${n === 0 ? " GitHub에 이 기능만 하는 도구가 거의 없는 것으로 보입니다." : ""}`);
+    } catch (e) {
+      setStatus(st, isMcpErr(e) ? mcpErrMsg(e) : sampleErrMsg(e), e?.code !== "cancelled");
+    } finally {
+      state.busy = false; state.ctl = null; $("btnStop").hidden = true;
+      renderStep2(); renderCheck();
+    }
+  }
+
+  // ---------- 누락 점검 렌더 ----------
+  function stats() {
+    let rel = 0, maybe = 0, no = 0, deep = 0;
+    for (const c of state.cands.values()) { if (c.tri === "rel") rel++; else if (c.tri === "maybe") maybe++; else if (c.tri === "no") no++; if (c.deep) deep++; }
+    return { rel, maybe, no, deep };
+  }
+  const coverageOf = (fid) => [...state.cands.values()].filter((c) => (c.tri === "rel" || c.tri === "maybe") && c.feats.includes(fid)).length;
+
+  function renderCheck() {
+    if (state.example) return;
+    const v = state.verdict;
+    $("verdict").hidden = !v;
+    if (v) {
+      const combo = v.combo.filter((x) => x && x.repo).map((x) => {
+        const f = state.features.find((y) => y.id === x.f);
+        return `<li><b>${esc(f ? f.name : x.f)}</b> → <a href="https://github.com/${esc(x.repo)}" target="_blank" rel="noopener">${esc(x.repo)}</a>${x.note ? ` · ${esc(x.note)}` : ""}</li>`;
+      }).join("");
+      $("verdict").innerHTML = `<p><b>결론: ${esc(v.verdict)}</b></p>${v.why ? `<p class="hint" style="color:inherit">${esc(v.why)}</p>` : ""}${combo ? `<ul>${combo}</ul>` : ""}`;
+    }
+    const triaged = [...state.cands.values()].some((c) => c.tri);
+    $("coverage").innerHTML = state.features.map((f) => {
+      const n = coverageOf(f.id);
+      return `<li class="${triaged && n === 0 ? "zero" : ""}"><span class="fid">${esc(f.id)}</span><span>${esc(f.name)}</span><span class="n">${triaged ? (n === 0 ? "0개 ⚠" : n + "개") : "…"}</span>${triaged ? `<button type="button" class="small" data-more="${esc(f.id)}" ${state.busy ? "disabled" : ""}>${n === 0 ? "이 기능 더 찾기" : "더 찾기"}</button>` : ""}</li>`;
+    }).join("");
+    const relSet = new Set([...state.cands.entries()].filter(([, c]) => c.tri === "rel" || c.tri === "maybe").map(([n]) => n));
+    $("logSummary").textContent = `검색 기록 · ${state.log.length}회 검색, 후보 ${state.cands.size}개`;
+    $("logBody").innerHTML = state.log.map((r) => {
+      const rel = r.ids.filter((n) => relSet.has(n)).length;
+      return `<tr><td class="q">${esc(r.q)}<div class="src">${esc(r.src === "대표" ? "전체 대표" : r.src === "주제" || r.src === "모음집" ? "확장" : r.src === "직접" ? "직접 추가" : "기능 " + r.src)}</div></td><td>${esc(r.mode)}</td><td class="num">${r.total.toLocaleString("ko-KR")}</td><td class="num">${r.newCount}</td><td class="num">${triaged ? rel : "…"}</td></tr>`;
+    }).join("");
+  }
+
+  // ---------- 결과 렌더 ----------
+  const EXAMPLE = [{
+    example: true,
+    repo: { full_name: "jiminseong/naver-place-competitor-analysis", html_url: "https://github.com/jiminseong/naver-place-competitor-analysis", description: "네이버 플레이스 기준 소상공인 상권 경쟁 분석 — Aside 브라우저 에이전트용 스킬 (리뷰 지표·키워드 정규화·가격표·검색 노출 실측, 사실/AI해석 분리 보고서)", language: "HTML", stargazers_count: 0, pushed_at: "2026-09-06T00:59:07Z", default_branch: "main", license: null, topics: ["naver-place", "local-seo"] },
+    deep: { fit: null, summary: "", checks: {}, difficulty: "", difficultyWhy: "", caution: "" },
+  }];
+
+  function fmtDate(s) { return s ? s.slice(0, 10).replace(/-/g, ".") : "?"; }
+  function ago(s) {
+    if (!s) return "";
+    const d = (Date.now() - new Date(s)) / 864e5;
+    if (d < 31) return `${Math.max(1, Math.round(d))}일 전`;
+    if (d < 365) return `${Math.round(d / 30)}개월 전`;
+    return `${(d / 365).toFixed(1)}년 전`;
+  }
+  function licenseInfo(lic) {
+    const id = lic?.spdx_id;
+    if (!id || id === "NOASSERTION") return { cls: "no", text: "라이선스 없음 · 사용 전 확인" };
+    if (/^(MIT|Apache-2\.0|BSD|ISC|Unlicense|0BSD|CC0|MPL)/i.test(id)) return { cls: "yes", text: `${id} · 수정 자유` };
+    if (/GPL/i.test(id)) return { cls: "partial", text: `${id} · 공개 조건 있음` };
+    return { cls: "neutral", text: id };
+  }
+  const fitClass = (f) => f >= 70 ? "hi" : f >= 40 ? "mid" : "lo";
+  const zipUrl = (r) => `https://github.com/${r.full_name}/archive/refs/heads/${encodeURIComponent(r.default_branch || "main")}.zip`;
+  const pushedAt = (r) => r.pushed_at || r.updated_at || "";
+
+  function passFilters(r) {
+    const lang = $("fLang").value;
+    if (lang && (r.language || "(없음)") !== lang) return false;
+    const yrs = Number($("fRecent").value);
+    if (yrs) { const d = new Date(); d.setFullYear(d.getFullYear() - yrs); if (new Date(pushedAt(r) || 0) < d) return false; }
+    return true;
+  }
+  function updateLangFilter() {
+    const cur = $("fLang").value;
+    const langs = new Map();
+    for (const c of state.cands.values()) if (c.tri !== "no") { const l = c.repo.language || "(없음)"; langs.set(l, (langs.get(l) || 0) + 1); }
+    $("fLang").innerHTML = `<option value="">전체</option>` + [...langs.entries()].sort((a, b) => b[1] - a[1]).map(([l, n]) => `<option value="${esc(l)}">${esc(l)} (${n})</option>`).join("");
+    $("fLang").value = langs.has(cur) ? cur : "";
+  }
+
+  function sortList(list) {
+    const key = $("sort").value;
+    const t = (c) => new Date(pushedAt(c.repo) || 0).getTime();
+    return list.sort((a, b) => key === "stars" ? (b.repo.stargazers_count || 0) - (a.repo.stargazers_count || 0)
+      : key === "updated" ? t(b) - t(a)
+      : ((b.deep?.fit ?? -1) - (a.deep?.fit ?? -1)) || (b.feats?.length || 0) - (a.feats?.length || 0));
+  }
+
+  function card(c) {
+    const r = c.repo, d = c.deep || {};
+    const lic = licenseInfo(r.license);
+    const saved = state.saved[r.full_name];
+    const feats = state.features;
+    const checks = d.fit != null ? feats.map((f) => {
+      const v = String(d.checks?.[f.id] || "").toLowerCase();
+      const cls = v === "yes" ? "yes" : v === "partial" ? "partial" : v === "no" ? "no" : "neutral";
+      const mark = cls === "yes" ? "있음" : cls === "partial" ? "일부" : cls === "no" ? "없음" : "?";
+      return `<span class="pill ${cls}" title="${esc(f.name)}">${esc(f.name)}: ${mark}</span>`;
+    }).join("") : "";
+    return `<article class="card">
+      <div class="fit ${d.fit != null ? fitClass(d.fit) : "lo"}" aria-label="적합도"${d.fit == null ? ` style="background:var(--sunken);color:var(--muted)"` : ""}>${d.fit == null ? `<b>–</b><small>미판정</small>` : `<b>${d.fit}</b><small>적합도 %</small>`}</div>
+      <div class="card-body">
+        <div class="card-title">${c.example ? `<span class="example-tag">예시 화면</span>` : ""}<a href="${esc(r.html_url)}" target="_blank" rel="noopener">${esc(r.full_name)}</a></div>
+        ${d.summary ? `<p class="summary">${esc(d.summary)}</p>` : ""}
+        ${r.description ? `<p class="desc">${esc(r.description)}</p>` : ""}
+        ${checks ? `<div class="checks">${checks}</div>` : ""}
+        <div class="meta">
+          <span>★ ${(r.stargazers_count || 0).toLocaleString("ko-KR")}</span>
+          <span>${esc(r.language || "언어 미표시")}</span>
+          <span>수정 ${fmtDate(pushedAt(r))} (${ago(pushedAt(r))})</span>
+          <span class="pill ${lic.cls}">${esc(lic.text)}</span>
+          ${d.difficulty ? `<span>고쳐 쓰기: <b>${esc(d.difficulty)}</b>${d.difficultyWhy ? ` · ${esc(d.difficultyWhy)}` : ""}</span>` : ""}
+        </div>
+        ${d.caution ? `<p class="caution">주의: ${esc(d.caution)}</p>` : ""}
+        <div class="actions">
+          <a href="${esc(r.html_url)}" target="_blank" rel="noopener">GitHub에서 보기</a>
+          <a class="dl" href="${esc(zipUrl(r))}" target="_blank" rel="noopener">ZIP 다운로드</a>
+          ${c.example ? "" : `<button type="button" class="${saved ? "saved" : ""}" data-save="${esc(r.full_name)}">${saved ? "관심 목록에서 빼기" : "관심 목록에 저장"}</button>`}
+        </div>
+        ${saved ? `<input type="text" class="memo" id="memo-${esc(r.full_name.replace(/[^\w-]/g, "_"))}" data-memo="${esc(r.full_name)}" placeholder="메모 (예: 리뷰 수집 부분만 가져다 쓰기)" value="${esc(saved.memo || "")}">` : ""}
+      </div>
+    </article>`;
+  }
+
+  function mini(c) {
+    const r = c.repo;
+    return `<li class="mini"><a href="${esc(r.html_url)}" target="_blank" rel="noopener">${esc(r.full_name)}</a><span class="desc">${esc(r.description || "(설명 없음)")}</span><span class="hint">${esc(r.language || "")} · ★${r.stargazers_count || 0} · ${ago(pushedAt(r))}</span>${c.tri === "maybe" ? `<span class="pill partial">애매</span>` : ""}</li>`;
+  }
+
+  function render() {
+    const box = $("cards");
+    if (state.example) {
+      box.innerHTML = `<p class="hint">아래는 화면 예시입니다. 1단계부터 실행하면 실제 결과로 바뀝니다.</p>` + EXAMPLE.map(card).join("");
+      $("relBox").hidden = $("noBox").hidden = true; $("hiddenNote").textContent = "";
+      return;
+    }
+    let all = [...state.cands.values()];
+    if ($("onlySaved").checked) {
+      const names = new Set(all.map((c) => c.repo.full_name));
+      const extra = Object.values(state.saved).filter((s) => !names.has(s.repo.full_name)).map((s) => ({ repo: s.repo, deep: s.deep || null, tri: "rel", feats: [] }));
+      all = all.filter((c) => state.saved[c.repo.full_name]).concat(extra);
+    }
+    const shown = all.filter((c) => passFilters(c.repo));
+    const hiddenN = all.filter((c) => c.tri !== "no").length - shown.filter((c) => c.tri !== "no").length;
+    $("hiddenNote").textContent = hiddenN > 0 ? `조건 때문에 숨긴 관련 후보 ${hiddenN}개` : "";
+    const deep = sortList(shown.filter((c) => c.deep));
+    const relRest = sortList(shown.filter((c) => !c.deep && (c.tri === "rel" || c.tri === "maybe")));
+    const no = shown.filter((c) => c.tri === "no");
+    const pending = shown.filter((c) => !c.tri && !c.deep);
+    box.innerHTML = deep.length ? deep.map(card).join("")
+      : `<p class="empty">${state.busy ? "검색과 판정이 진행 중입니다. 정밀 판정이 끝나면 여기에 카드가 나타납니다." : $("onlySaved").checked ? "관심 목록이 비어 있습니다." : "정밀 판정된 후보가 없습니다."}</p>`;
+    const rl = relRest.concat(pending);
+    $("relBox").hidden = !rl.length;
+    $("relSummary").textContent = pending.length && !relRest.length ? `아직 거르지 않은 후보 ${pending.length}개` : `관련 있지만 정밀 판정하지 않은 후보 ${relRest.length}개${pending.length ? ` · 미분류 ${pending.length}개` : ""}`;
+    $("relList").innerHTML = rl.map(mini).join("");
+    $("noBox").hidden = !no.length;
+    $("noSummary").textContent = `무관으로 걸러진 후보 ${no.length}개`;
+    $("noList").innerHTML = no.map(mini).join("");
+  }
+
+  function toggleSave(name) {
+    if (state.saved[name]) delete state.saved[name];
+    else {
+      const c = state.cands.get(name);
+      if (!c) return;
+      state.saved[name] = { memo: "", repo: c.repo, deep: c.deep };
+    }
+    store.set("gf.saved", state.saved);
+    render();
+  }
+
+  // ---------- 이벤트 ----------
+  $("profile").value = store.get("gf.profile", DEFAULT_PROFILE);
+  $("profile").addEventListener("change", () => store.set("gf.profile", $("profile").value));
+  document.querySelectorAll("[data-example]").forEach((b) => b.addEventListener("click", () => { $("need").value = b.dataset.example; $("need").focus(); }));
+  $("btnAnalyze").addEventListener("click", analyze);
+  $("btnSearch").addEventListener("click", runSearch);
+  $("btnStop").addEventListener("click", () => state.ctl?.abort());
+  $("queries").addEventListener("click", (e) => {
+    const i = e.target.closest("[data-rmq]")?.dataset.rmq;
+    if (i == null) return;
+    state.queries.splice(Number(i), 1); renderStep2();
+  });
+  const addQuery = () => {
+    const q = words($("newQuery").value).join(" ");
+    if (!q) return;
+    if (!state.queries.some((x) => norm(x.q) === norm(q))) state.queries.push({ q, src: "직접" });
+    $("newQuery").value = ""; renderStep2();
+  };
+  $("btnAddQuery").addEventListener("click", addQuery);
+  $("newQuery").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addQuery(); } });
+  ["sort", "fLang", "fRecent", "onlySaved"].forEach((id) => $(id).addEventListener("change", render));
+  $("coverage").addEventListener("click", (e) => { const f = e.target.closest("[data-more]")?.dataset.more; if (f) findMore(f); });
+  $("cards").addEventListener("click", (e) => { const n = e.target.closest("[data-save]")?.dataset.save; if (n) toggleSave(n); });
+  $("cards").addEventListener("input", (e) => {
+    const n = e.target.dataset?.memo;
+    if (!n || !state.saved[n]) return;
+    state.saved[n].memo = e.target.value;
+    store.set("gf.saved", state.saved);
+  });
+
+  render();
+
+  // ---------- 기능 연결 ----------
+  const env = $("envNotice");
+  if (!window.claude || typeof window.claude.use !== "function") {
+    env.hidden = false;
+    env.textContent = "이 페이지는 claude.ai에서 열어야 AI 판정과 GitHub 검색이 작동합니다. 지금은 화면만 볼 수 있습니다.";
+    $("btnAnalyze").disabled = true;
+  } else {
+    Promise.all([window.claude.use("sample"), window.claude.use("mcp")]).then(([s, m]) => {
+      sample = s; mcp = m;
+      const missing = [];
+      if (!sample) missing.push("AI(Claude)");
+      if (!mcp) missing.push("GitHub 커넥터");
+      if (missing.length) {
+        env.hidden = false;
+        env.textContent = `${missing.join(", ")}를 이 화면에서 쓸 수 없습니다. claude.ai에 로그인한 상태로 열었는지, 설정 → 커넥터에 GitHub가 연결되어 있는지 확인해 주세요.`;
+      }
+      $("btnAnalyze").disabled = !sample;
+      renderStep2();
+    });
+  }
+})();
+</script>
+
+</body></html>
